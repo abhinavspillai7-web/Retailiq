@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+# Virtual environment
+venv/
+env/
+.venv/
+#environment variables
+.env
+.env.*
+!.env.example
+#model files
+# *.pkl
+# Streamlit
+.streamlit/secrets.toml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
