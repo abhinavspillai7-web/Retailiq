@@ -278,5 +278,32 @@ if upload_file!=None:
             st.error(f"Invalid dataset! Missing required columns: {', '.join(missing_columns)}")
     else:
         st.warning("File not supported")
-
-    
+db.cur.execute("""
+    SELECT DISTINCT ON (product_id, store_id)
+        product_id,
+        store_id,
+        date,
+        inventory_level,
+        category,
+        priority
+    FROM inventory
+    ORDER BY product_id, store_id, date DESC;
+""")
+latest_inventory = db.cur.fetchall()    
+latest_col = db.cur.description 
+column_names = [item[0] for item in latest_col]
+latest_df=pd.DataFrame(latest_inventory,columns=column_names)
+st.dataframe(latest_df)
+priority_high=latest_df[latest_df['priority'] == 'High']
+high_count=priority_high.shape[0]
+db.cur.execute("SELECT COUNT(*) FROM products")
+total_product=db.cur.fetchone()[0]
+db.cur.execute("SELECT COUNT(*) FROM stores")
+total_stores=db.cur.fetchone()[0]
+db.cur.execute("SELECT COUNT(*) FROM inventory")
+total_inventory=db.cur.fetchone()[0]
+metric1=st.metric("total products",total_product)
+metric2=st.metric("total stores",total_stores)
+metric3=st.metric("inventory",total_inventory)
+metric4=st.metric("high priority",high_count)
+metric1,metric2,metric3,metric4 = st.columns(4)
