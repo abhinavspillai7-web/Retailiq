@@ -2,6 +2,7 @@ import pandas as pd
 import joblib
 import streamlit as st
 import db_connection as db
+import plotly.express as px
 model = joblib.load("random_forest_model.pkl")
 feature_columns = joblib.load("feature_columns.pkl")
 st.title("RetailIQ")
@@ -155,8 +156,36 @@ if upload_file!=None:
                                         DO UPDATE SET
                                         units_sold = EXCLUDED.units_sold,
                                         demand = EXCLUDED.demand;""",(row["Product ID"],row["Store ID"],row["Date"].date(),row["Units Sold"],row["Demand"]))
-
                     db.conn.commit()
+                    db.cur.execute("""SELECT DISTINCT ON (product_id, store_id)product_id,store_id,date,inventory_level,category,priority
+                    FROM inventory
+                    ORDER BY product_id, store_id, date DESC;""")
+                    latest_inventory = db.cur.fetchall()    
+                    latest_col = db.cur.description 
+                    column_names = [item[0] for item in latest_col]
+                    latest_df=pd.DataFrame(latest_inventory,columns=column_names)
+                    priority_high=latest_df[latest_df['priority'] == 'High']
+                    high_count=priority_high.shape[0]
+                    db.cur.execute("SELECT COUNT(*) FROM products")
+                    total_product=db.cur.fetchone()[0]
+                    db.cur.execute("SELECT COUNT(*) FROM stores")
+                    total_stores=db.cur.fetchone()[0]
+                    db.cur.execute("SELECT COUNT(*) FROM inventory")
+                    total_inventory=db.cur.fetchone()[0]
+                    col1, col2, col3, col4 = st.columns(4)
+                    with col1:
+                        metric1=st.metric("total products",total_product)
+                    with col2:
+                        metric2=st.metric("total stores",total_stores)
+                    with col3:
+                        metric3=st.metric("inventory",total_inventory)
+                    with col4:
+                        metric4=st.metric("high priority",high_count)
+                    priority_counts = latest_df['priority'].value_counts()
+                    labels={"x": "Inventory Priority","y": "Number of Products"}
+                    fig=px.bar(x=priority_counts.index,y=priority_counts.values,labels={"x": "Inventory Priority","y": "Number of Products"},title="Inventory Priority Distribution")
+                    st.plotly_chart(fig)
+
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
             
@@ -271,6 +300,34 @@ if upload_file!=None:
                                         units_sold = EXCLUDED.units_sold,
                                         demand = EXCLUDED.demand;""",(row["Product ID"],row["Store ID"],row["Date"].date(),row["Units Sold"],row["Demand"]))
                     db.conn.commit()
+                    db.cur.execute("""SELECT DISTINCT ON (product_id, store_id)product_id,store_id,date,inventory_level,category,priority
+                    FROM inventory
+                    ORDER BY product_id, store_id, date DESC;""")
+                    latest_inventory = db.cur.fetchall()    
+                    latest_col = db.cur.description 
+                    column_names = [item[0] for item in latest_col]
+                    latest_df=pd.DataFrame(latest_inventory,columns=column_names)
+                    priority_high=latest_df[latest_df['priority'] == 'High']
+                    high_count=priority_high.shape[0]
+                    db.cur.execute("SELECT COUNT(*) FROM products")
+                    total_product=db.cur.fetchone()[0]
+                    db.cur.execute("SELECT COUNT(*) FROM stores")
+                    total_stores=db.cur.fetchone()[0]
+                    db.cur.execute("SELECT COUNT(*) FROM inventory")
+                    total_inventory=db.cur.fetchone()[0]
+                    col1, col2, col3, col4 = st.columns(4)
+                    with col1:
+                        metric1=st.metric("total products",total_product)
+                    with col2:
+                        metric2=st.metric("total stores",total_stores)
+                    with col3:
+                        metric3=st.metric("inventory",total_inventory)
+                    with col4:
+                        metric4=st.metric("high priority",high_count)
+                    priority_counts = latest_df['priority'].value_counts()
+                    labels={"x": "Inventory Priority","y": "Number of Products"}
+                    fig=px.bar(x=priority_counts.index,y=priority_counts.values,labels={"x": "Inventory Priority","y": "Number of Products"},title="Inventory Priority Distribution")
+                    st.plotly_chart(fig)
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
         else:
@@ -289,21 +346,3 @@ db.cur.execute("""
     FROM inventory
     ORDER BY product_id, store_id, date DESC;
 """)
-latest_inventory = db.cur.fetchall()    
-latest_col = db.cur.description 
-column_names = [item[0] for item in latest_col]
-latest_df=pd.DataFrame(latest_inventory,columns=column_names)
-st.dataframe(latest_df)
-priority_high=latest_df[latest_df['priority'] == 'High']
-high_count=priority_high.shape[0]
-db.cur.execute("SELECT COUNT(*) FROM products")
-total_product=db.cur.fetchone()[0]
-db.cur.execute("SELECT COUNT(*) FROM stores")
-total_stores=db.cur.fetchone()[0]
-db.cur.execute("SELECT COUNT(*) FROM inventory")
-total_inventory=db.cur.fetchone()[0]
-metric1=st.metric("total products",total_product)
-metric2=st.metric("total stores",total_stores)
-metric3=st.metric("inventory",total_inventory)
-metric4=st.metric("high priority",high_count)
-metric1,metric2,metric3,metric4 = st.columns(4)
