@@ -185,6 +185,12 @@ if upload_file!=None:
                     labels={"x": "Inventory Priority","y": "Number of Products"}
                     fig=px.bar(x=priority_counts.index,y=priority_counts.values,labels={"x": "Inventory Priority","y": "Number of Products"},title="Inventory Priority Distribution")
                     st.plotly_chart(fig)
+                    cat_inven=latest_df.groupby('category')['inventory_level'].sum()
+                    fig1=px.bar(x=cat_inven.index,y=cat_inven.values,labels={"x":"Product Category","y":"Total Inventory Quantity"},title="Inventory by Category")
+                    st.plotly_chart(fig1)
+                    store_inven=latest_df.groupby('store_id')['inventory_level'].sum()
+                    fig2=px.bar(x=store_inven.index,y=store_inven.values,labels={"x":"store id","y":"Total Inventory Quantity"},title="store by inventory")
+                    st.plotly_chart(fig2)
 
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
@@ -328,6 +334,13 @@ if upload_file!=None:
                     labels={"x": "Inventory Priority","y": "Number of Products"}
                     fig=px.bar(x=priority_counts.index,y=priority_counts.values,labels={"x": "Inventory Priority","y": "Number of Products"},title="Inventory Priority Distribution")
                     st.plotly_chart(fig)
+                    cat_inven=latest_df.groupby('category')['inventory_level'].sum()
+                    fig1=px.bar(x=cat_inven.index,y=cat_inven.values,labels={"x":"Product Category","y":"Total Inventory Quantity"},title="Inventory by Category")
+                    st.plotly_chart(fig1)
+                    store_inven=latest_df.groupby('store_id')['inventory_level'].sum()
+                    fig2=px.bar(x=store_inven.index,y=store_inven.values,labels={"x":"store id","y":"Total Inventory Quantity"},title="store by inventory")
+                    st.plotly_chart(fig2)
+
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
         else:
