@@ -191,6 +191,35 @@ if upload_file!=None:
                     store_inven=latest_df.groupby('store_id')['inventory_level'].sum()
                     fig2=px.bar(x=store_inven.index,y=store_inven.values,labels={"x":"store id","y":"Total Inventory Quantity"},title="store by inventory")
                     st.plotly_chart(fig2)
+                    db.cur.execute("""SELECT inventory.product_id,inventory.store_id,inventory.date, inventory.inventory_level,sales.demand from inventory join sales on inventory.product_id = sales.product_id
+                    AND inventory.store_id = sales.store_id
+                    AND inventory.date = sales.date""")
+                    latest_demand = db.cur.fetchall()
+                    demand_col = db.cur.description
+                    col_names = [item[0] for item in demand_col]
+                    demand_df = pd.DataFrame(latest_demand, columns=col_names)
+                    demand_df['date'] = pd.to_datetime(demand_df['date'])
+                    monthly_df = demand_df.groupby(
+                        demand_df['date'].dt.to_period('M')
+                    ).agg({
+                        'inventory_level': 'mean',
+                        'demand': 'mean'
+                    }).reset_index()
+
+                    monthly_df['date'] = monthly_df['date'].astype(str)
+                    fig3 = px.line(
+                        monthly_df,
+                        x='date',
+                        y=['inventory_level', 'demand'],
+                        labels={
+                            'date': 'Month',
+                            'value': 'Average Quantity',
+                            'variable': 'Metric'
+                        },
+                        title='Monthly Demand vs Inventory Trends',
+                        markers=True
+                    )
+                    st.plotly_chart(fig3, key="monthly_demand_inventory")
 
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
@@ -340,7 +369,43 @@ if upload_file!=None:
                     store_inven=latest_df.groupby('store_id')['inventory_level'].sum()
                     fig2=px.bar(x=store_inven.index,y=store_inven.values,labels={"x":"store id","y":"Total Inventory Quantity"},title="store by inventory")
                     st.plotly_chart(fig2)
+                    db.cur.execute("""SELECT inventory.product_id,inventory.store_id,inventory.date, inventory.inventory_level,sales.demand from inventory join sales on inventory.product_id = sales.product_id
+                    AND inventory.store_id = sales.store_id
+                    AND inventory.date = sales.date""")
+                    latest_demand = db.cur.fetchall()
+                    demand_col = db.cur.description
+                    col_names = [item[0] for item in demand_col]
+                    demand_df = pd.DataFrame(latest_demand, columns=col_names)
+                    demand_df['date'] = pd.to_datetime(demand_df['date'])
+                    monthly_df = demand_df.groupby(
+                        demand_df['date'].dt.to_period('M')
+                    ).agg({
+                        'inventory_level': 'mean',
+                        'demand': 'mean'
+                    }).reset_index()
 
+                    monthly_df['date'] = monthly_df['date'].astype(str)
+                    fig3 = px.line(
+                        monthly_df,
+                        x='date',
+                        y=['inventory_level', 'demand'],
+                        labels={
+                            'date': 'Month',
+                            'value': 'Average Quantity',
+                            'variable': 'Metric'
+                        },
+                        title='Monthly Demand vs Inventory Trends',
+                        markers=True
+                    )
+                    st.plotly_chart(fig3, key="monthly_demand_inventory")
+                    st.write("Monthly data:")
+                    st.dataframe(monthly_df)
+
+                    st.write("Highest inventory month:")
+                    st.dataframe(monthly_df.nlargest(3, 'inventory_level'))
+
+                    st.write("Highest demand month:")
+                    st.dataframe(monthly_df.nlargest(3, 'demand'))
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
         else:
@@ -348,14 +413,3 @@ if upload_file!=None:
             st.error(f"Invalid dataset! Missing required columns: {', '.join(missing_columns)}")
     else:
         st.warning("File not supported")
-db.cur.execute("""
-    SELECT DISTINCT ON (product_id, store_id)
-        product_id,
-        store_id,
-        date,
-        inventory_level,
-        category,
-        priority
-    FROM inventory
-    ORDER BY product_id, store_id, date DESC;
-""")
