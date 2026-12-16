@@ -3,11 +3,49 @@ import joblib
 import streamlit as st
 import db_connection as db
 import plotly.express as px
+from io import BytesIO
 model = joblib.load("random_forest_model.pkl")
 feature_columns = joblib.load("feature_columns.pkl")
-st.title("RetailIQ")
-st.subheader("ML-Powered Inventory Priority Management")
-upload_file=st.file_uploader("upload your inventory dataset  here",type=["csv","xlsx"])
+st.set_page_config(page_title="RetailIQ", page_icon="📦", layout="wide")
+
+st.markdown("""
+<style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap");
+:root { --purple:#34205f; --purple2:#4b3280; --yellow:#f5d34f; --lavender:#f4f1fb; --ink:#241b35; }
+html, body, [class*="css"] { font-family:"DM Sans",sans-serif; }
+.stApp { background:var(--lavender); color:var(--ink); }
+[data-testid="stHeader"] { background:transparent; }
+[data-testid="stAppViewContainer"] > .main .block-container { max-width:1440px; padding-top:1.5rem; padding-bottom:3rem; }
+h1,h2,h3 { color:var(--purple); font-weight:800; letter-spacing:-.03em; }
+.retailiq-topbar { display:flex; justify-content:space-between; align-items:center; padding:12px 22px; margin-bottom:22px; background:#fff; border:1px solid #e8e1f4; border-radius:16px; box-shadow:0 4px 18px rgba(52,32,95,.05); }
+.retailiq-brand { color:var(--purple); font-size:22px; font-weight:800; letter-spacing:-.7px; }
+.retailiq-nav { color:#65577f; font-size:14px; font-weight:700; }
+.retailiq-hero { background:linear-gradient(115deg,#34205f 0%,#50348a 100%); color:white; border-radius:22px; padding:30px 34px; margin:0 0 24px 0; box-shadow:0 12px 28px rgba(52,32,95,.15); }
+.retailiq-hero h1 { color:white !important; font-size:clamp(30px,4vw,46px); margin:0 0 8px 0; }
+.retailiq-hero p { color:#eee8fb; font-size:15px; margin:0; }
+.retailiq-pill { display:inline-block; background:var(--yellow); color:#34205f; font-size:12px; font-weight:800; padding:6px 11px; border-radius:30px; margin-bottom:12px; }
+[data-testid="stMetric"] { background:white; border:1px solid #e9e2f4; border-radius:16px; padding:16px 18px; box-shadow:0 4px 14px rgba(52,32,95,.04); }
+[data-testid="stMetricLabel"] { color:#74678b; font-weight:700; }
+[data-testid="stMetricValue"] { color:var(--purple); font-weight:800; }
+[data-testid="stFileUploader"] { background:#fffdf4; border:1.5px dashed #d9bd43; border-radius:16px; padding:12px; }
+[data-testid="stDataFrame"], [data-testid="stTable"] { background:white; border-radius:14px; }
+[data-testid="stPlotlyChart"] { background:white; border:1px solid #ebe5f4; border-radius:16px; padding:10px; }
+.stButton > button, .stDownloadButton > button { background:var(--yellow); color:var(--purple); border:0; border-radius:10px; font-weight:800; padding:.55rem 1.1rem; }
+.stButton > button:hover, .stDownloadButton > button:hover { background:#e9c63d; color:var(--purple); border:0; }
+[data-testid="stAlert"] { border-radius:13px; }
+hr { border-color:#e5def0; }
+</style>
+""", unsafe_allow_html=True)
+model = joblib.load("random_forest_model.pkl")
+feature_columns = joblib.load("feature_columns.pkl")
+st.markdown("""
+<div class="retailiq-topbar"><div class="retailiq-brand">RetailIQ</div><div class="retailiq-nav">Inventory intelligence&nbsp;&nbsp; • &nbsp;&nbsp;Dashboard&nbsp;&nbsp; • &nbsp;&nbsp;Upload and reports</div></div>
+<div class="retailiq-hero"><span class="retailiq-pill">ML-POWERED INVENTORY MANAGEMENT</span><h1>Your shelves are talking.</h1><p>Turn inventory and demand data into clear priorities, timely alerts, and smarter restocking decisions.</p></div>
+""", unsafe_allow_html=True)
+st.subheader("Upload your inventory data")
+st.caption("Add a CSV or Excel file to validate the data, predict inventory priority, and update your PostgreSQL records.")
+upload_file=st.file_uploader("Drop your CSV or Excel file here",type=["csv","xlsx"])
+
 required_columns = [
     "Product ID",
     "Store ID",
@@ -220,6 +258,27 @@ if upload_file!=None:
                         markers=True
                     )
                     st.plotly_chart(fig3, key="monthly_demand_inventory")
+                    st.write("Monthly data:")
+                    st.dataframe(monthly_df)
+
+                    st.write("Highest inventory month:")
+                    st.dataframe(monthly_df.nlargest(3, 'inventory_level'))
+
+                    st.write("Highest demand month:")
+                    st.dataframe(monthly_df.nlargest(3, 'demand'))
+                    if not priority_high.empty:
+                        st.warning("High Priority: Restock required immediately!")
+                        st.dataframe(priority_high)
+                    else:
+                        st.success("No immediate restocking required!")
+                    csv_data = latest_df.to_csv(index=False)
+                    st.download_button(
+                        label="Download CSV Report",
+                        data=csv_data,
+                        file_name="retailiq_inventory_report.csv",
+                        mime="text/csv"
+                    )
+
 
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
@@ -406,6 +465,24 @@ if upload_file!=None:
 
                     st.write("Highest demand month:")
                     st.dataframe(monthly_df.nlargest(3, 'demand'))
+                    if not priority_high.empty:
+                        st.warning("High Priority: Restock required immediately!")
+                        st.dataframe(priority_high)
+                    else:
+                        st.success("No immediate restocking required!")
+                    excel_buffer = BytesIO()
+                    with pd.ExcelWriter(excel_buffer) as writer:
+                        latest_df.to_excel(
+                            writer,
+                            sheet_name="Inventory Report",
+                            index=False
+                        )
+                    st.download_button(
+                        label="Download Excel Report",
+                        data=excel_buffer.getvalue(),
+                        file_name="retailiq_inventory_report.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    )
             else:
                 st.error(f"invalid dataset! contains {df.isnull().sum().sum()} missing values")
         else:
