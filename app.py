@@ -230,8 +230,8 @@ if upload_file!=None:
                     latest_col = db.cur.description 
                     column_names = [item[0] for item in latest_col]
                     latest_df=pd.DataFrame(latest_inventory,columns=column_names)
-                    priority_high=latest_df[latest_df['priority'] == 'High']
-                    high_count=priority_high.shape[0]
+                    priority_high = original_df.loc[original_df["Predicted Priority"] == "High",["Product ID", "Store ID", "Date", "Inventory Level", "Category", "Predicted Priority"]]
+                    high_count = len(priority_high)
                     db.cur.execute("SELECT COUNT(*) FROM products")
                     total_product=db.cur.fetchone()[0]
                     db.cur.execute("SELECT COUNT(*) FROM stores")
@@ -437,8 +437,8 @@ if upload_file!=None:
                     latest_col = db.cur.description 
                     column_names = [item[0] for item in latest_col]
                     latest_df=pd.DataFrame(latest_inventory,columns=column_names)
-                    priority_high=latest_df[latest_df['priority'] == 'High']
-                    high_count=priority_high.shape[0]
+                    priority_high = original_df.loc[original_df["Predicted Priority"] == "High",["Product ID", "Store ID", "Date", "Inventory Level", "Category", "Predicted Priority"]]
+                    high_count = len(priority_high)
                     db.cur.execute("SELECT COUNT(*) FROM products")
                     total_product=db.cur.fetchone()[0]
                     db.cur.execute("SELECT COUNT(*) FROM stores")
