@@ -104,15 +104,15 @@ numeric_columns = [
     "Demand"
 ]
 validation_rules = {
-    "Inventory Level": (0, None),
-    "Units Sold": (0, None),
-    "Units Ordered": (0, None),
+    "Inventory Level": (0, 5000),
+    "Units Sold": (0, 5000),
+    "Units Ordered": (0, 5000),
     "Price": (0, None),
     "Discount": (0, 100),
     "Promotion": (0, 1),
     "Competitor Pricing": (0, None),
     "Epidemic": (0, 1),
-    "Demand": (0, None)
+    "Demand": (0, 5000)
 }
 positive_columns = ["Price", "Competitor Pricing", "Demand"]
 if upload_file!=None:
